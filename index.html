@@ -230,6 +230,7 @@ code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:'I
       <input type="text" id="newSourceName" placeholder="Nom" style="width:150px">
       <input type="url" id="newSourceUrl" placeholder="https://..." class="input-full">
       <select id="newSourceMode" style="width:150px">
+        <option value="boamp_api">🏛 BOAMP API</option>
         <option value="rss">📡 RSS</option>
         <option value="scrape">🔎 Scraping</option>
         <option value="ai">🤖 IA (Claude)</option>
@@ -240,11 +241,11 @@ code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:'I
   <div class="card">
     <div class="card-title">Sources préconfigurées</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
-      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_rss')">+ BOAMP RSS</button>
-      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_paca')">+ BOAMP PACA RSS</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_api')">+ BOAMP (API officielle)</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_paca')">+ BOAMP PACA (API)</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_kw')">+ BOAMP Aluminium (API)</button>
       <button class="btn btn-secondary btn-sm" onclick="addPreset('ted')">+ TED Europe RSS</button>
       <button class="btn btn-secondary btn-sm" onclick="addPreset('klekoon')">+ Klekoon</button>
-      <button class="btn btn-secondary btn-sm" onclick="addPreset('mp_info')">+ Marchés-publics.info</button>
     </div>
     <div id="sourcesList" class="sources-grid"></div>
   </div>
@@ -303,7 +304,7 @@ code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:'I
   <div class="card">
     <div class="card-title">Test manuel d'une URL</div>
     <div class="input-row">
-      <input type="url" id="diagUrl" placeholder="https://www.boamp.fr/avis/feed" class="input-full">
+      <input type="url" id="diagUrl" placeholder="https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?limit=5" class="input-full">
       <select id="diagMode" style="width:130px"><option value="rss">RSS</option><option value="scrape">Scraping</option></select>
       <button class="btn btn-primary btn-sm" onclick="testUrl()">Tester</button>
     </div>
@@ -421,12 +422,16 @@ const REGIONS=[
 ];
 const ALL_CODES=REGIONS.flatMap(r=>r.depts.map(d=>d.code));
 const PRESETS={fav:['04','05','06','13','84'],paca:['04','05','06','13','83','84'],all:ALL_CODES,none:[]};
+// URLs API BOAMP OpenDataSoft (remplace l'ancien flux RSS /avis/feed supprimé)
+// Doc : https://boamp-datadila.opendatasoft.com/explore/dataset/boamp/api/
+const BOAMP_API = 'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records';
 const SOURCE_PRESETS={
-  boamp_rss: {name:'BOAMP (RSS)',url:'https://www.boamp.fr/avis/feed',mode:'rss'},
-  boamp_paca:{name:'BOAMP PACA (RSS)',url:'https://www.boamp.fr/avis/feed?place=provence-alpes-cote-d-azur',mode:'rss'},
-  ted:       {name:'TED Europe (RSS)',url:'https://ted.europa.eu/udl?uri=TED:NOTICE:*:TEXT:FR:HTML',mode:'rss'},
-  klekoon:   {name:'Klekoon (scraping)',url:'https://www.klekoon.com/appels-offres-publics',mode:'scrape'},
-  mp_info:   {name:'Marchés-publics.info',url:'https://www.marches-publics.info/',mode:'scrape'},
+  boamp_api:  {name:'BOAMP — Derniers AO (API)', url:`${BOAMP_API}?order_by=dateparution desc&limit=50&where=type_avis%3D%22APPEL_OFFRE%22`, mode:'boamp_api'},
+  boamp_paca: {name:'BOAMP PACA (API)',           url:`${BOAMP_API}?order_by=dateparution desc&limit=50&where=type_avis%3D%22APPEL_OFFRE%22 AND lieu_execution_code_region%3D%2293%22`, mode:'boamp_api'},
+  boamp_kw:   {name:'BOAMP Aluminium (API)',      url:`${BOAMP_API}?order_by=dateparution desc&limit=50&where=type_avis%3D%22APPEL_OFFRE%22 AND search(descripteurs%2C%20%22aluminium%22)`, mode:'boamp_api'},
+  ted:        {name:'TED Europe (RSS)',            url:'https://ted.europa.eu/udl?uri=TED:NOTICE:*:TEXT:FR:HTML', mode:'rss'},
+  klekoon:    {name:'Klekoon (scraping)',          url:'https://www.klekoon.com/appels-offres-publics', mode:'scrape'},
+  mp_info:    {name:'Marchés-publics.info',        url:'https://www.marches-publics.info/', mode:'scrape'},
 };
 
 // ═══ STATE ═══
@@ -436,8 +441,8 @@ function init(){
   const saved=localStorage.getItem('aowatch_netlify');
   if(saved){try{const p=JSON.parse(saved);state.sources=p.sources||[];state.keywords=p.keywords||[];state.results=p.results||[];state.seenIds=new Set(p.seenIds||[]);state.selectedDepts=new Set(p.selectedDepts||[]);state.settings={...state.settings,...(p.settings||{})};state.stats={...state.stats,...(p.stats||{})};}catch(e){}}
   if(!state.sources.length){state.sources=[
-    {id:'s1',name:'BOAMP (RSS)',url:'https://www.boamp.fr/avis/feed',mode:'rss',enabled:true},
-    {id:'s2',name:'BOAMP PACA (RSS)',url:'https://www.boamp.fr/avis/feed?place=provence-alpes-cote-d-azur',mode:'rss',enabled:true},
+    {id:'s1',name:'BOAMP — Derniers AO (API)',url:'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?order_by=dateparution desc&limit=50&where=type_avis%3D%22APPEL_OFFRE%22',mode:'boamp_api',enabled:true},
+    {id:'s2',name:'BOAMP PACA (API)',url:'https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?order_by=dateparution desc&limit=50&where=type_avis%3D%22APPEL_OFFRE%22 AND lieu_execution_code_region%3D%2293%22',mode:'boamp_api',enabled:true},
   ];}
   updateApiKeyUI(getApiKey());
   buildGeoPanel();buildFilterRegion();renderDeptChips();renderSources();renderKeywords();renderResults();updateStats();applySettings();
@@ -479,9 +484,70 @@ async function startScan(){
 }
 
 async function scanSource(s){
-  if(s.mode==='rss')  return scanRSS(s);
-  if(s.mode==='ai')   return scanAI(s);
+  if(s.mode==='boamp_api') return scanBoampApi(s);
+  if(s.mode==='rss')       return scanRSS(s);
+  if(s.mode==='ai')        return scanAI(s);
   return scanScrape(s);
+}
+
+// ── BOAMP API OpenDataSoft ──
+async function scanBoampApi(source){
+  const content = await proxyGet(source.url);
+  let data;
+  try { data = JSON.parse(content); } catch(e) { throw new Error('Réponse JSON invalide'); }
+  const records = data.results || data.records || [];
+  if (!records.length) throw new Error('Aucun résultat BOAMP (0 records)');
+
+  const kws   = state.keywords.map(k=>k.toLowerCase());
+  const depts = [...state.selectedDepts];
+  const results = [];
+
+  records.forEach(rec => {
+    // Les données peuvent être à la racine ou dans rec.fields selon la version API
+    const f = rec.fields || rec;
+    const title   = f.objet || f.titre || f.libelle || '';
+    const org     = f.denomination_sociale || f.acheteur || f.pouvoir_adjudicateur || '';
+    const dept    = f.lieu_execution_code_departement || f.departement || f.code_departement || '';
+    const region  = f.lieu_execution || f.lieu || f.commune || '';
+    const dteLimit= f.date_limite_candidature || f.datelimite || f.date_limite || '';
+    const ref     = f.reference || f.idweb || f.id || '';
+    const url     = f.url || `https://www.boamp.fr/avis/detail/${ref}`;
+    const descTxt = f.descripteurs || f.objet || '';
+    const full    = (title + ' ' + org + ' ' + region + ' ' + descTxt + ' ' + dept).toLowerCase();
+
+    // Filtre mots-clés
+    const matched = kws.length ? kws.filter(k => full.includes(k)) : [];
+    if (kws.length > 0 && matched.length === 0) return;
+
+    // Filtre département
+    const deptCode = dept ? dept.padStart(2,'0') : detectDept(full);
+    if (depts.length > 0 && deptCode && !depts.includes(deptCode)) return;
+
+    // Formater la date
+    let deadline = null;
+    if (dteLimit) {
+      const d = new Date(dteLimit);
+      if (!isNaN(d)) deadline = d.toLocaleDateString('fr-FR');
+    }
+
+    results.push({
+      id:               slugify(ref || title) + '-boamp',
+      title:            title || 'Sans titre',
+      organization:     org,
+      deadline:         deadline,
+      location:         region || (deptCode ? 'Dept '+deptCode : null),
+      dept_code:        deptCode || null,
+      keywords_matched: matched,
+      url:              url,
+      description:      descTxt.slice(0, 180),
+      sourceId:         source.id,
+      sourceName:       source.name,
+      mode:             'boamp_api',
+      foundAt:          new Date().toISOString(),
+      isNew:            false,
+    });
+  });
+  return results;
 }
 
 async function scanRSS(source){
@@ -562,7 +628,7 @@ async function runDiag(){
   diagLog('');
   diagLog('── TEST PROXY NETLIFY ──');
   try{
-    const r=await fetch(`${PROXY_BASE}?url=${encodeURIComponent('https://www.boamp.fr/avis/feed')}`,{signal:AbortSignal.timeout(10000)});
+    const r=await fetch(`${PROXY_BASE}?url=${encodeURIComponent('https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records?limit=5&where=type_avis%3D%22APPEL_OFFRE%22')}`,{signal:AbortSignal.timeout(10000)});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const txt=await r.text();
     diagLog(`✓ Proxy Netlify Function OK — ${txt.length} chars`,'ok');
@@ -631,9 +697,9 @@ function extractOrg(t){const m=t.match(/(?:pouvoir adjudicateur|acheteur\s*:|org
 function extractLocation(t){for(const d of DEPT_MAP){for(const w of d.words){if(t.includes(w))return w.charAt(0).toUpperCase()+w.slice(1);}}return null;}
 function cleanText(t){return(t||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();}
 function slugify(t){return(t||'').toLowerCase().replace(/[^a-z0-9]/g,'-').replace(/-+/g,'-').slice(0,50);}
-function modeLabel(m){return{rss:'RSS',scrape:'Scraping',ai:'IA'}[m]||m;}
-function modeClass(m){return{rss:'bm-rss',scrape:'bm-scrape',ai:'bm-ai'}[m]||'bm-scrape';}
-function modeIcon(m){return{rss:'📡',scrape:'🔎',ai:'🤖'}[m]||'🌐';}
+function modeLabel(m){return{rss:'RSS',scrape:'Scraping',ai:'IA',boamp_api:'API BOAMP'}[m]||m;}
+function modeClass(m){return{rss:'bm-rss',scrape:'bm-scrape',ai:'bm-ai',boamp_api:'bm-rss'}[m]||'bm-scrape';}
+function modeIcon(m){return{rss:'📡',scrape:'🔎',ai:'🤖',boamp_api:'🏛'}[m]||'🌐';}
 
 // API KEY
 function getApiKey(){return localStorage.getItem('aowatch_key')||'';}
