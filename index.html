@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AO·Watch — Surveillance Appels d'Offres</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0f2f7;--surface:#fff;--surface2:#f7f8fc;
+  --border:#dde1ec;--border2:#c8cedf;
+  --accent:#1a56db;--accent-lt:#e8effe;--accent2:#0891b2;
+  --green:#059669;--green-lt:#d1fae5;
+  --warn:#dc2626;--warn-lt:#fee2e2;
+  --amber:#b45309;--amber-lt:#fef3c7;
+  --purple:#6d28d9;--purple-lt:#ede9fe;
+  --text:#111827;--text2:#374151;--muted:#6b7280;--muted2:#9ca3af;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.10),0 2px 4px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+.app{max-width:1260px;margin:0 auto;padding:20px 24px 60px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:18px;box-shadow:var(--shadow)}
+.logo{font-size:1.3rem;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+.logo-badge{background:var(--accent);color:#fff;font-size:.6rem;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:4px;text-transform:uppercase}
+.pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0;animation:ripple 2s infinite}
+@keyframes ripple{0%{box-shadow:0 0 0 0 rgba(5,150,105,.45)}70%{box-shadow:0 0 0 9px rgba(5,150,105,0)}100%{box-shadow:0 0 0 0 rgba(5,150,105,0)}}
+.header-right{display:flex;align-items:center;gap:12px}
+.status-pill{display:flex;align-items:center;gap:6px;padding:5px 13px;border-radius:20px;font-size:.77rem;font-weight:600;background:var(--surface2);border:1px solid var(--border);color:var(--muted);transition:all .2s}
+.status-pill.active{background:var(--green-lt);border-color:#6ee7b7;color:var(--green)}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+#lastScanTime{font-family:'IBM Plex Mono',monospace;font-size:.71rem;color:var(--muted)}
+.tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:18px;width:fit-content;box-shadow:var(--shadow);flex-wrap:wrap}
+.tab{padding:8px 18px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .18s}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(26,86,219,.3)}
+.tab:hover:not(.active){background:var(--surface2);color:var(--text2)}
+.panel{display:none}.panel.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card-title{font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:14px;font-family:'IBM Plex Mono',monospace}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:680px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat-val{font-size:1.9rem;font-weight:800;line-height:1}
+.sv-blue{color:var(--accent)}.sv-green{color:var(--green)}.sv-cyan{color:var(--accent2)}.sv-purple{color:var(--purple)}
+.stat-label{font-size:.72rem;color:var(--muted);font-weight:500;margin-top:3px}
+.filter-bar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:14px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.filter-group{display:flex;flex-direction:column;gap:5px}
+.filter-label{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.filter-bar select{height:36px;padding:0 12px;border-radius:7px;border:1.5px solid var(--border2);background:var(--surface2);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;font-weight:500;outline:none;transition:border-color .18s;cursor:pointer;min-width:130px}
+.filter-bar select:focus{border-color:var(--accent);background:#fff}
+.dept-chips-wrap{display:flex;flex-direction:column;gap:5px;flex:1;min-width:240px}
+.dept-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;align-items:center}
+.dept-chip{padding:4px 11px;border-radius:20px;font-size:.77rem;font-weight:700;border:1.5px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;transition:all .15s;font-family:'IBM Plex Mono',monospace;user-select:none}
+.dept-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-lt)}
+.dept-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dept-chip.reset-chip{font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;background:transparent;color:var(--muted);border-style:dashed;font-size:.75rem}
+.dept-chip.reset-chip:hover{color:var(--warn);border-color:var(--warn);background:var(--warn-lt)}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+.results-count{font-size:.85rem;color:var(--muted2)}
+.results-count strong{color:var(--text);font-size:1rem;font-weight:700}
+.ao-list{display:grid;gap:10px}
+.ao-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px 18px;cursor:pointer;transition:all .18s;position:relative;box-shadow:var(--shadow)}
+.ao-item:hover{border-color:var(--accent);box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.ao-item.is-new{border-left:4px solid var(--green)}
+.new-badge{position:absolute;top:13px;right:13px;background:var(--green-lt);color:var(--green);font-size:.6rem;font-weight:700;padding:3px 8px;border-radius:4px;text-transform:uppercase;font-family:'IBM Plex Mono',monospace;border:1px solid #6ee7b7}
+.ao-title{font-weight:700;font-size:.93rem;color:var(--text);margin-bottom:7px;line-height:1.4;padding-right:85px}
+.ao-meta{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.ao-meta-item{display:flex;align-items:center;gap:4px;font-size:.77rem;color:var(--text2);font-weight:500}
+.badge-source{display:inline-flex;align-items:center;gap:4px;background:var(--accent-lt);color:var(--accent);padding:2px 8px;border-radius:4px;font-size:.71rem;font-weight:700;border:1px solid #bfdbfe}
+.badge-dept{display:inline-flex;align-items:center;background:var(--purple-lt);color:var(--purple);padding:2px 8px;border-radius:4px;font-size:.71rem;font-weight:700;border:1px solid #ddd6fe;font-family:'IBM Plex Mono',monospace}
+.badge-mode{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:.67rem;font-weight:700;border:1px solid}
+.bm-rss{background:#dcfce7;color:#166534;border-color:#86efac}
+.bm-scrape{background:var(--amber-lt);color:var(--amber);border-color:#fcd34d}
+.bm-ai{background:var(--purple-lt);color:var(--purple);border-color:#c4b5fd}
+.ao-keywords{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.ao-kw{background:var(--amber-lt);color:var(--amber);padding:2px 8px;border-radius:4px;font-size:.69rem;font-weight:700}
+.ao-link{color:var(--accent);font-size:.77rem;font-weight:700;text-decoration:none;margin-top:7px;display:inline-flex;align-items:center;gap:4px}
+.ao-link:hover{text-decoration:underline}
+.sources-grid{display:grid;gap:10px}
+.source-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:11px 15px;transition:border-color .18s}
+.source-item:hover{border-color:var(--accent)}
+.source-item.enabled{border-left:4px solid var(--green)}.source-item.disabled{border-left:4px solid var(--border2);opacity:.6}
+.source-icon{width:32px;height:32px;border-radius:6px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.source-info{flex:1;min-width:0}
+.source-name{font-weight:700;font-size:.88rem;color:var(--text)}
+.source-url{font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source-mode-tag{font-size:.67rem;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid;white-space:nowrap;flex-shrink:0}
+.source-actions{display:flex;gap:8px;align-items:center}
+.toggle{width:42px;height:23px;border-radius:12px;background:var(--border2);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.toggle.on{background:var(--green)}.toggle.on::after{left:22px}
+.input-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+input[type="text"],input[type="url"],input[type="password"],select{background:var(--surface2);border:1.5px solid var(--border2);color:var(--text);border-radius:8px;padding:9px 13px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.84rem;font-weight:500;outline:none;transition:border-color .18s}
+input:focus,select:focus{border-color:var(--accent);background:#fff}
+input::placeholder{color:var(--muted2)}
+.input-full{width:100%}
+.btn{padding:9px 17px;border-radius:8px;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .18s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#1d4ed8;box-shadow:0 2px 8px rgba(26,86,219,.3)}
+.btn-secondary{background:var(--surface2);color:var(--text2);border:1.5px solid var(--border2)}.btn-secondary:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-lt)}
+.btn-danger{background:transparent;color:var(--warn);border:1.5px solid transparent;padding:6px 10px;font-size:.77rem}.btn-danger:hover{border-color:var(--warn);background:var(--warn-lt)}
+.btn-sm{padding:6px 12px;font-size:.77rem}.btn:disabled{opacity:.4;cursor:not-allowed}
+.keywords-container{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;min-height:36px}
+.keyword-tag{display:flex;align-items:center;gap:5px;background:var(--accent-lt);border:1.5px solid #bfdbfe;color:var(--accent);padding:4px 10px;border-radius:20px;font-size:.79rem;font-weight:700}
+.keyword-tag button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:1rem;line-height:1;padding:0;opacity:.7}
+.keyword-tag button:hover{opacity:1}
+.scan-progress{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:14px;display:none;box-shadow:var(--shadow)}
+.scan-progress.visible{display:block}
+.progress-label{font-size:.81rem;font-weight:700;color:var(--text2);margin-bottom:9px}
+.progress-bar-track{background:var(--border);border-radius:4px;height:5px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .3s}
+.progress-steps{margin-top:9px;display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto}
+.progress-step{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--muted)}
+.progress-step.done{color:var(--green)}.progress-step.error{color:var(--warn)}.progress-step.running{color:var(--accent)}
+.diag-box{background:#1e1e2e;border-radius:10px;padding:16px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:#cdd6f4;line-height:1.7;max-height:420px;overflow-y:auto;margin-top:12px}
+.diag-ok{color:#a6e3a1}.diag-err{color:#f38ba8}.diag-info{color:#89dceb}.diag-warn{color:#f9e2af}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:.9rem;font-weight:700;color:var(--text)}
+.settings-desc{font-size:.74rem;color:var(--muted);margin-top:2px}
+.region-block{margin-bottom:16px}
+.region-name{font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:7px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:8px}
+.region-name::after{content:'';flex:1;border-top:1px solid var(--border)}
+.geo-dept-grid{display:flex;flex-wrap:wrap;gap:7px}
+.geo-chip{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:9px;border:1.5px solid var(--border2);background:var(--surface2);cursor:pointer;transition:all .15s;user-select:none;min-width:76px;text-align:center}
+.geo-chip:hover{border-color:var(--accent);background:var(--accent-lt)}
+.geo-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(26,86,219,.3)}
+.geo-code{font-family:'IBM Plex Mono',monospace;font-size:1.05rem;font-weight:700;line-height:1}
+.geo-name{font-size:.62rem;opacity:.75;margin-top:3px;line-height:1.2;max-width:88px}
+.geo-chip:not(.on) .geo-code{color:var(--text)}.geo-chip:not(.on) .geo-name{color:var(--muted)}
+.empty-state{text-align:center;padding:60px 20px}
+.empty-icon{font-size:2.5rem;margin-bottom:12px}
+.empty-title{font-size:1rem;font-weight:700;color:var(--text2);margin-bottom:6px}
+.empty-desc{font-size:.82rem;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+.modal-overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px;width:92%;max-width:620px;box-shadow:var(--shadow-md);animation:fadeUp .2s ease;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:1.05rem;font-weight:700;margin-bottom:16px;color:var(--text);line-height:1.4}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.notif-banner{position:fixed;top:20px;right:20px;background:var(--surface);border:1.5px solid var(--green);border-radius:10px;padding:12px 17px;font-size:.84rem;font-weight:600;color:var(--text);z-index:200;max-width:380px;box-shadow:var(--shadow-md);display:none}
+.notif-banner.error-notif{border-color:var(--warn)}
+.notif-banner.show{display:block;animation:slideIn .3s ease}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
+hr.div{border:none;border-top:1px solid var(--border);margin:12px 0}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.info-box{background:var(--accent-lt);border:1px solid #bfdbfe;border-radius:8px;padding:12px 15px;font-size:.8rem;color:var(--text2);line-height:1.7;margin-bottom:14px}
+code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:.85em;color:var(--text)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="pulse-dot"></div>
+    AO·Watch <span class="logo-badge">Netlify</span>
+  </div>
+  <div class="header-right">
+    <span id="lastScanTime"></span>
+    <div id="statusIndicator" class="status-pill">
+      <span class="dot"></span><span id="statusText">Inactif</span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('dashboard',this)">📊 Dashboard</button>
+  <button class="tab" onclick="showTab('sources',this)">🔗 Sources</button>
+  <button class="tab" onclick="showTab('keywords',this)">🔍 Mots-clés</button>
+  <button class="tab" onclick="showTab('geo',this)">🗺 Géographie</button>
+  <button class="tab" onclick="showTab('diag',this)">🔧 Diagnostic</button>
+  <button class="tab" onclick="showTab('settings',this)">⚙ Paramètres</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="panel-dashboard" class="panel active">
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val sv-blue" id="stat-total">0</div><div class="stat-label">AO trouvés</div></div>
+    <div class="stat-box"><div class="stat-val sv-green" id="stat-new">0</div><div class="stat-label">Nouveaux</div></div>
+    <div class="stat-box"><div class="stat-val sv-cyan" id="stat-sources">0</div><div class="stat-label">Sources actives</div></div>
+    <div class="stat-box"><div class="stat-val sv-purple" id="stat-scans">0</div><div class="stat-label">Scans effectués</div></div>
+  </div>
+  <div class="filter-bar">
+    <div class="filter-group">
+      <div class="filter-label">Source</div>
+      <select id="filterSource" onchange="renderResults()"><option value="">Toutes</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Région</div>
+      <select id="filterRegion" onchange="onFilterRegionChange()"><option value="">Toutes régions</option></select>
+    </div>
+    <div class="dept-chips-wrap">
+      <div class="filter-label">Départements <span style="font-weight:400;color:var(--muted2)">(vide = tous)</span></div>
+      <div id="deptChips" class="dept-chips"></div>
+    </div>
+    <div class="filter-group" style="margin-left:auto">
+      <div class="filter-label" style="visibility:hidden">.</div>
+      <button class="btn btn-primary" id="scanBtn" onclick="startScan()">▶ Scanner maintenant</button>
+    </div>
+  </div>
+  <div class="results-header">
+    <div class="results-count"><strong id="countDisplay">0</strong> appels d'offres affichés</div>
+    <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+  <div id="scanProgress" class="scan-progress">
+    <div class="progress-label" id="progressLabel">Initialisation...</div>
+    <div class="progress-bar-track"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+    <div class="progress-steps" id="progressSteps"></div>
+  </div>
+  <div id="resultsContainer">
+    <div class="empty-state">
+      <div class="empty-icon">📡</div>
+      <div class="empty-title">Aucun résultat pour l'instant</div>
+      <div class="empty-desc">Configurez vos sources et lancez un scan</div>
+    </div>
+  </div>
+</div>
+
+<!-- SOURCES -->
+<div id="panel-sources" class="panel">
+  <div class="info-box">
+    📡 <strong>RSS</strong> — flux XML direct. Fiable, recommandé pour BOAMP.<br>
+    🔎 <strong>Scraping</strong> — récupère le HTML et cherche par mots-clés.<br>
+    🤖 <strong>IA</strong> — extraction intelligente via Claude API (clé dans Paramètres).
+  </div>
+  <div class="card">
+    <div class="card-title">Ajouter une source</div>
+    <div class="input-row">
+      <input type="text" id="newSourceName" placeholder="Nom" style="width:150px">
+      <input type="url" id="newSourceUrl" placeholder="https://..." class="input-full">
+      <select id="newSourceMode" style="width:150px">
+        <option value="rss">📡 RSS</option>
+        <option value="scrape">🔎 Scraping</option>
+        <option value="ai">🤖 IA (Claude)</option>
+      </select>
+      <button class="btn btn-primary" onclick="addSource()">+ Ajouter</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Sources préconfigurées</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_rss')">+ BOAMP RSS</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('boamp_paca')">+ BOAMP PACA RSS</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('ted')">+ TED Europe RSS</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('klekoon')">+ Klekoon</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPreset('mp_info')">+ Marchés-publics.info</button>
+    </div>
+    <div id="sourcesList" class="sources-grid"></div>
+  </div>
+</div>
+
+<!-- KEYWORDS -->
+<div id="panel-keywords" class="panel">
+  <div class="card">
+    <div class="card-title">Mots-clés de filtrage</div>
+    <div id="keywordsContainer" class="keywords-container"></div>
+    <div class="input-row">
+      <input type="text" id="newKeyword" placeholder="Ex: menuiserie, informatique, travaux..." class="input-full" onkeydown="if(event.key==='Enter')addKeyword()">
+      <button class="btn btn-primary" onclick="addKeyword()">+ Ajouter</button>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:8px">💡 Sans mot-clé, tous les AO du flux sont affichés.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Suggestions</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['informatique','logiciel','système','réseau','cybersécurité','cloud'])">💻 IT</button>
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['travaux','BTP','construction','rénovation','voirie'])">🏗 BTP</button>
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['nettoyage','entretien','maintenance','gardiennage'])">🔧 Services</button>
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['formation','conseil','audit','étude','assistance'])">📚 Conseil</button>
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['menuiserie','menuiseries','aluminium','façade','vitrage'])">🪟 Menuiserie</button>
+      <button class="btn btn-secondary btn-sm" onclick="addKws(['fournitures','matériaux','équipement','mobilier'])">📦 Fournitures</button>
+    </div>
+  </div>
+</div>
+
+<!-- GEO -->
+<div id="panel-geo" class="panel">
+  <div class="card">
+    <div class="card-title">Filtre géographique</div>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px">Sélectionnez les départements. Vide = tous. Les AO sans localisation détectée sont toujours inclus.</p>
+    <div id="geoPanel"></div>
+    <hr class="div">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="selectPreset('fav')">⭐ Favoris (04,05,06,13,84)</button>
+      <button class="btn btn-secondary btn-sm" onclick="selectPreset('paca')">🌞 PACA complète</button>
+      <button class="btn btn-secondary btn-sm" onclick="selectPreset('all')">Tout sélectionner</button>
+      <button class="btn btn-danger btn-sm" onclick="selectPreset('none')">✕ Tout désélectionner</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIAGNOSTIC -->
+<div id="panel-diag" class="panel">
+  <div class="card">
+    <div class="card-title">Test des sources</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-primary" onclick="runDiag()">🔍 Lancer le diagnostic</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('diagOutput').innerHTML='';document.getElementById('diagOutput').style.display='none'">Effacer</button>
+    </div>
+    <div id="diagOutput" class="diag-box" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Test manuel d'une URL</div>
+    <div class="input-row">
+      <input type="url" id="diagUrl" placeholder="https://www.boamp.fr/avis/feed" class="input-full">
+      <select id="diagMode" style="width:130px"><option value="rss">RSS</option><option value="scrape">Scraping</option></select>
+      <button class="btn btn-primary btn-sm" onclick="testUrl()">Tester</button>
+    </div>
+    <div id="diagUrlOutput" class="diag-box" style="display:none"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="panel-settings" class="panel">
+  <div class="card">
+    <div class="card-title">Clé API Claude (optionnelle)</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Clé API Anthropic</div><div class="settings-desc">Pour le mode IA. Obtenez-la sur console.anthropic.com — ~0,01€/scan. Stockée uniquement dans votre navigateur.</div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <input type="password" id="apiKeyField" placeholder="sk-ant-api03-..." style="flex:1;min-width:260px;font-family:'IBM Plex Mono',monospace;font-size:.78rem">
+      <button class="btn btn-primary btn-sm" onclick="saveApiKey()">💾 Enregistrer</button>
+      <button class="btn btn-danger btn-sm" onclick="clearApiKey()">Supprimer</button>
+    </div>
+    <div id="apiKeyStatus" style="font-size:.75rem;margin-top:8px;color:var(--muted)"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Surveillance automatique</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Scan automatique</div><div class="settings-desc">L'onglet doit rester ouvert</div></div>
+      <button class="toggle" id="autoScanToggle" onclick="toggleAutoScan()"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label">Intervalle</div></div>
+      <select id="scanInterval" onchange="saveSettings()" style="width:200px">
+        <option value="15">15 min</option><option value="30" selected>30 min</option>
+        <option value="60">1 heure</option><option value="360">6 heures</option><option value="1440">24 heures</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Données</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Export CSV</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label">Effacer les résultats</div></div>
+      <button class="btn btn-danger" onclick="clearData()">Effacer tout</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Comment déployer sur Netlify</div>
+    <ol style="font-size:.83rem;color:var(--text2);line-height:2;padding-left:20px">
+      <li>Créez un compte gratuit sur <a href="https://netlify.com" target="_blank" style="color:var(--accent)">netlify.com</a></li>
+      <li>Créez un dépôt GitHub avec les 3 fichiers : <code>index.html</code>, <code>netlify.toml</code>, <code>netlify/functions/proxy.js</code></li>
+      <li>Dans Netlify → "Add new site" → "Import from Git" → choisissez votre dépôt</li>
+      <li>Deploy automatique — votre app est accessible sur <code>votre-site.netlify.app</code></li>
+    </ol>
+  </div>
+</div>
+
+</div>
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Détail</div>
+    <div id="modalContent"></div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Fermer</button></div>
+  </div>
+</div>
+<div class="notif-banner" id="notifBanner"></div>
+
+<script>
+// ── Proxy URL : pointe vers la Netlify Function ──
+// En local (dev), peut pointer vers localhost:8888 (netlify dev)
+const PROXY_BASE = '/.netlify/functions/proxy';
+
+async function proxyGet(url) {
+  const r = await fetch(`${PROXY_BASE}?url=${encodeURIComponent(url)}`, {signal: AbortSignal.timeout(20000)});
+  if (!r.ok) {
+    const e = await r.json().catch(()=>({error:'Erreur '+r.status}));
+    throw new Error(e.error || 'HTTP '+r.status);
+  }
+  return await r.text();
+}
+
+async function proxyPost(targetUrl, headers, payload) {
+  const r = await fetch(PROXY_BASE, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({targetUrl, headers, payload}),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(()=>({error:'Erreur '+r.status}));
+    throw new Error(e.error || 'HTTP '+r.status);
+  }
+  return await r.json();
+}
+
+// ═══ GEO ═══
+const REGIONS=[
+  {id:'paca',name:"Provence-Alpes-Côte d'Azur",depts:[
+    {code:'04',name:"Alpes-de-Haute-Provence"},{code:'05',name:"Hautes-Alpes"},
+    {code:'06',name:"Alpes-Maritimes"},{code:'13',name:"Bouches-du-Rhône"},
+    {code:'83',name:"Var"},{code:'84',name:"Vaucluse"},
+  ]},
+  {id:'aura',name:"Auvergne-Rhône-Alpes",depts:[
+    {code:'01',name:"Ain"},{code:'07',name:"Ardèche"},{code:'26',name:"Drôme"},
+    {code:'38',name:"Isère"},{code:'69',name:"Rhône"},{code:'73',name:"Savoie"},{code:'74',name:"Hte-Savoie"},
+  ]},
+  {id:'occ',name:"Occitanie",depts:[
+    {code:'11',name:"Aude"},{code:'30',name:"Gard"},{code:'34',name:"Hérault"},
+    {code:'48',name:"Lozère"},{code:'66',name:"Pyr.-Or."},
+  ]},
+  {id:'nat',name:"National & autres",depts:[
+    {code:'75',name:"Paris"},{code:'33',name:"Gironde"},{code:'31',name:"Hte-Garonne"},
+    {code:'59',name:"Nord"},{code:'67',name:"Bas-Rhin"},{code:'92',name:"Hauts-de-Seine"},
+  ]},
+];
+const ALL_CODES=REGIONS.flatMap(r=>r.depts.map(d=>d.code));
+const PRESETS={fav:['04','05','06','13','84'],paca:['04','05','06','13','83','84'],all:ALL_CODES,none:[]};
+const SOURCE_PRESETS={
+  boamp_rss: {name:'BOAMP (RSS)',url:'https://www.boamp.fr/avis/feed',mode:'rss'},
+  boamp_paca:{name:'BOAMP PACA (RSS)',url:'https://www.boamp.fr/avis/feed?place=provence-alpes-cote-d-azur',mode:'rss'},
+  ted:       {name:'TED Europe (RSS)',url:'https://ted.europa.eu/udl?uri=TED:NOTICE:*:TEXT:FR:HTML',mode:'rss'},
+  klekoon:   {name:'Klekoon (scraping)',url:'https://www.klekoon.com/appels-offres-publics',mode:'scrape'},
+  mp_info:   {name:'Marchés-publics.info',url:'https://www.marches-publics.info/',mode:'scrape'},
+};
+
+// ═══ STATE ═══
+let state={sources:[],keywords:[],results:[],seenIds:new Set(),selectedDepts:new Set(),settings:{autoScan:false,interval:30},stats:{totalFound:0,newFound:0,scansRun:0},_timer:null};
+
+function init(){
+  const saved=localStorage.getItem('aowatch_netlify');
+  if(saved){try{const p=JSON.parse(saved);state.sources=p.sources||[];state.keywords=p.keywords||[];state.results=p.results||[];state.seenIds=new Set(p.seenIds||[]);state.selectedDepts=new Set(p.selectedDepts||[]);state.settings={...state.settings,...(p.settings||{})};state.stats={...state.stats,...(p.stats||{})};}catch(e){}}
+  if(!state.sources.length){state.sources=[
+    {id:'s1',name:'BOAMP (RSS)',url:'https://www.boamp.fr/avis/feed',mode:'rss',enabled:true},
+    {id:'s2',name:'BOAMP PACA (RSS)',url:'https://www.boamp.fr/avis/feed?place=provence-alpes-cote-d-azur',mode:'rss',enabled:true},
+  ];}
+  updateApiKeyUI(getApiKey());
+  buildGeoPanel();buildFilterRegion();renderDeptChips();renderSources();renderKeywords();renderResults();updateStats();applySettings();
+}
+function save(){localStorage.setItem('aowatch_netlify',JSON.stringify({sources:state.sources,keywords:state.keywords,results:state.results,seenIds:[...state.seenIds],selectedDepts:[...state.selectedDepts],settings:state.settings,stats:state.stats}));}
+
+// ═══ SCAN ═══
+async function startScan(){
+  const enabled=state.sources.filter(s=>s.enabled);
+  if(!enabled.length)return showNotif('⚠ Aucune source active',true);
+  const btn=document.getElementById('scanBtn');
+  btn.disabled=true;btn.textContent='⟳ Scan…';
+  setStatus(true,'Scan en cours');
+  const prog=document.getElementById('scanProgress');
+  prog.classList.add('visible');
+  document.getElementById('progressSteps').innerHTML='';
+  setProgress(0,'Préparation…');
+  let allFound=[];
+  for(let i=0;i<enabled.length;i++){
+    const s=enabled[i];
+    setProgress(Math.round(i/enabled.length*90),`[${modeLabel(s.mode)}] ${s.name}…`);
+    addStep(s.name,'running');
+    try{const found=await scanSource(s);updateStep(s.name,'done',`${s.name} → ${found.length} AO`);allFound.push(...found);}
+    catch(e){updateStep(s.name,'error',`${s.name} → ${e.message}`);}
+  }
+  setProgress(100,'Terminé ✓');
+  state.stats.scansRun++;
+  let newCount=0;
+  allFound.forEach(ao=>{
+    if(!state.results.find(r=>r.id===ao.id)){ao.isNew=!state.seenIds.has(ao.id);if(ao.isNew)newCount++;state.results.unshift(ao);}
+    state.seenIds.add(ao.id);
+  });
+  state.results=state.results.slice(0,500);
+  save();renderResults();updateStats();
+  document.getElementById('lastScanTime').textContent='Scan : '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  setStatus(false,'Inactif');btn.disabled=false;btn.textContent='▶ Scanner maintenant';
+  showNotif(allFound.length===0?'⚠ Aucun AO trouvé — vérifiez Diagnostic':newCount>0?`🔔 ${newCount} nouveau(x) AO !`:`✓ ${allFound.length} AO (${newCount} nouveaux)`);
+  setTimeout(()=>prog.classList.remove('visible'),5000);
+}
+
+async function scanSource(s){
+  if(s.mode==='rss')  return scanRSS(s);
+  if(s.mode==='ai')   return scanAI(s);
+  return scanScrape(s);
+}
+
+async function scanRSS(source){
+  const content=await proxyGet(source.url);
+  const doc=new DOMParser().parseFromString(content,'text/xml');
+  const items=[...doc.querySelectorAll('item'),...doc.querySelectorAll('entry')];
+  if(!items.length)throw new Error('Aucun item RSS');
+  const kws=state.keywords.map(k=>k.toLowerCase());
+  const depts=[...state.selectedDepts];
+  return items.map(item=>{
+    const title=(item.querySelector('title')?.textContent||'').trim();
+    const descEl=item.querySelector('description')||item.querySelector('summary')||item.querySelector('content');
+    const desc=descEl?.textContent||'';
+    const link=item.querySelector('link')?.textContent?.trim()||item.querySelector('link')?.getAttribute('href')||'';
+    const cats=[...item.querySelectorAll('category')].map(c=>c.textContent).join(' ');
+    const full=(title+' '+desc+' '+cats).toLowerCase();
+    const matched=kws.length?kws.filter(k=>full.includes(k)):[];
+    if(kws.length>0&&matched.length===0)return null;
+    const deptCode=detectDept(full);
+    if(depts.length>0&&deptCode&&!depts.includes(deptCode))return null;
+    return{id:slugify(title+source.id),title:cleanText(title),organization:extractOrg(desc+' '+title),deadline:extractDate(desc+' '+title),location:extractLocation(full),dept_code:deptCode,keywords_matched:matched,url:link,description:cleanText(desc).replace(/<[^>]+>/g,' ').slice(0,180),sourceId:source.id,sourceName:source.name,mode:'rss',foundAt:new Date().toISOString(),isNew:false};
+  }).filter(Boolean);
+}
+
+async function scanScrape(source){
+  const content=await proxyGet(source.url);
+  const kws=state.keywords.map(k=>k.toLowerCase());
+  const depts=[...state.selectedDepts];
+  const tmp=document.createElement('div');tmp.innerHTML=content;
+  tmp.querySelectorAll('script,style,nav,footer,header,aside,iframe').forEach(e=>e.remove());
+  const results=[];const seen=new Set();
+  tmp.querySelectorAll('a[href]').forEach(a=>{
+    const text=a.textContent.replace(/\s+/g,' ').trim();
+    if(text.length<15||text.length>400)return;
+    const parent=a.closest('li,tr,article,section,div')||a.parentElement;
+    const ctx=(parent?parent.textContent:text).replace(/\s+/g,' ').trim().slice(0,500);
+    const lower=ctx.toLowerCase();
+    const matched=kws.length?kws.filter(k=>lower.includes(k)):[];
+    if(kws.length>0&&matched.length===0)return;
+    const deptCode=detectDept(lower);
+    if(depts.length>0&&deptCode&&!depts.includes(deptCode))return;
+    const id=slugify(text.slice(0,40)+source.id);
+    if(seen.has(id))return;seen.add(id);
+    const href=a.getAttribute('href')||'';
+    const absUrl=href.startsWith('http')?href:href.startsWith('/')?new URL(source.url).origin+href:source.url;
+    results.push({id,title:cleanText(text),organization:extractOrg(ctx),deadline:extractDate(ctx),location:extractLocation(lower),dept_code:deptCode,keywords_matched:matched,url:absUrl,description:ctx.slice(0,180),sourceId:source.id,sourceName:source.name,mode:'scrape',foundAt:new Date().toISOString(),isNew:false});
+  });
+  if(results.length===0&&kws.length>0){
+    const full=tmp.textContent.replace(/\s+/g,' ').trim();
+    kws.forEach(kw=>{let pos=0;while(pos<full.length&&results.length<60){const idx=full.toLowerCase().indexOf(kw,pos);if(idx<0)break;const snip=full.slice(Math.max(0,idx-60),idx+300).trim();const id=slugify(snip.slice(0,30)+'kw'+source.id);if(!seen.has(id)){seen.add(id);results.push({id,title:snip.slice(0,100),organization:extractOrg(snip),deadline:extractDate(snip),location:extractLocation(snip.toLowerCase()),dept_code:detectDept(snip.toLowerCase()),keywords_matched:[kw],url:source.url,description:snip.slice(0,180),sourceId:source.id,sourceName:source.name,mode:'scrape',foundAt:new Date().toISOString(),isNew:false});}pos=idx+1;}});
+  }
+  return results;
+}
+
+async function scanAI(source){
+  const apiKey=getApiKey();
+  if(!apiKey)throw new Error('Clé API manquante (Paramètres)');
+  const content=await proxyGet(source.url);
+  const tmp=document.createElement('div');tmp.innerHTML=content;
+  tmp.querySelectorAll('script,style,nav,footer,header').forEach(e=>e.remove());
+  const text=tmp.textContent.replace(/\s+/g,' ').trim().slice(0,8000);
+  const kws=state.keywords;const depts=[...state.selectedDepts];
+  const prompt=`Page de ${source.name}.\n${kws.length?`Mots-clés: ${kws.join(', ')}.`:'Extrais tous les AO.'}\n${depts.length?`Depts préférés: ${depts.join(', ')}.`:''}\n"""${text}"""\nJSON uniquement: [{"id":"slug","title":"...","organization":"...","deadline":"DD/MM/YYYY","location":"...","dept_code":"13","keywords_matched":[],"url":"...","description":"≤120 chars"}]\nSi aucun AO: []`;
+  const d=await proxyPost('https://api.anthropic.com/v1/messages',{'x-api-key':apiKey,'anthropic-version':'2023-06-01'},{model:'claude-sonnet-4-20250514',max_tokens:1000,system:"Extracteur AO. JSON uniquement sans markdown.",messages:[{role:'user',content:prompt}]});
+  let parsed=[];
+  try{parsed=JSON.parse((d.content?.[0]?.text||'[]').replace(/```json|```/g,'').trim());}catch(e){}
+  return parsed.map(ao=>({...ao,id:ao.id||(source.id+'_'+Date.now()),sourceId:source.id,sourceName:source.name,mode:'ai',foundAt:new Date().toISOString(),isNew:false}));
+}
+
+// ═══ DIAGNOSTIC ═══
+let _diagEl=null;
+function diagLog(msg,type='info'){if(_diagEl){const l=document.createElement('div');l.className={ok:'diag-ok',err:'diag-err',warn:'diag-warn',info:'diag-info'}[type]||'diag-info';l.textContent=msg;_diagEl.appendChild(l);_diagEl.scrollTop=_diagEl.scrollHeight;}}
+
+async function runDiag(){
+  const el=document.getElementById('diagOutput');el.innerHTML='';el.style.display='block';_diagEl=el;
+  diagLog('═══ DIAGNOSTIC AO·WATCH (Netlify) ═══');
+  diagLog(`Date: ${new Date().toLocaleString('fr-FR')}`);
+  diagLog('');
+  diagLog('── TEST PROXY NETLIFY ──');
+  try{
+    const r=await fetch(`${PROXY_BASE}?url=${encodeURIComponent('https://www.boamp.fr/avis/feed')}`,{signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const txt=await r.text();
+    diagLog(`✓ Proxy Netlify Function OK — ${txt.length} chars`,'ok');
+  }catch(e){diagLog(`✗ Proxy inaccessible: ${e.message}`,'err');diagLog('  → Vérifiez que le déploiement Netlify est complet','warn');}
+  diagLog('');
+  diagLog('── SOURCES ──');
+  for(const s of state.sources.filter(s=>s.enabled)){
+    diagLog(`\nSource: "${s.name}" [${s.mode}]`);
+    try{
+      const content=await proxyGet(s.url);
+      diagLog(`✓ ${content.length} chars reçus`,'ok');
+      if(s.mode==='rss'){
+        const doc=new DOMParser().parseFromString(content,'text/xml');
+        const items=[...doc.querySelectorAll('item, entry')];
+        if(!items.length)diagLog('⚠ Aucun item RSS','warn');
+        else{diagLog(`✓ ${items.length} items RSS`,'ok');items.slice(0,3).forEach((item,i)=>diagLog(`  [${i+1}] ${(item.querySelector('title')?.textContent||'?').slice(0,80)}`,'ok'));}
+      }else{
+        const tmp=document.createElement('div');tmp.innerHTML=content;tmp.querySelectorAll('script,style').forEach(e=>e.remove());
+        const text=tmp.textContent.replace(/\s+/g,' ').trim();
+        diagLog(`✓ Texte: ${text.length} chars`,'ok');
+        if(state.keywords.length){const found=state.keywords.filter(k=>text.toLowerCase().includes(k));diagLog(found.length?`✓ Mots-clés: ${found.join(', ')}`:`⚠ Aucun mot-clé trouvé parmi: ${state.keywords.join(', ')}`,found.length?'ok':'warn');}
+      }
+    }catch(e){diagLog(`✗ ${e.message}`,'err');}
+  }
+  diagLog('');
+  diagLog(`Mots-clés: ${state.keywords.length?state.keywords.join(', '):'(aucun)'}`);
+  diagLog(`Départements: ${state.selectedDepts.size?[...state.selectedDepts].join(', '):'(aucun)'}`);
+  diagLog('');diagLog('═══ FIN ═══');
+}
+
+async function testUrl(){
+  const url=document.getElementById('diagUrl').value.trim();const mode=document.getElementById('diagMode').value;
+  if(!url)return showNotif('⚠ Entrez une URL',true);
+  const el=document.getElementById('diagUrlOutput');el.innerHTML='';el.style.display='block';_diagEl=el;
+  diagLog(`Test: ${url} [${mode}]`);
+  try{
+    const content=await proxyGet(url);
+    diagLog(`✓ ${content.length} chars`,'ok');
+    if(mode==='rss'){const doc=new DOMParser().parseFromString(content,'text/xml');const items=[...doc.querySelectorAll('item, entry')];diagLog(`${items.length} items`,items.length?'ok':'warn');items.slice(0,8).forEach((item,i)=>diagLog(`  [${i+1}] ${(item.querySelector('title')?.textContent||'?').slice(0,90)}`,'ok'));}
+    else{const tmp=document.createElement('div');tmp.innerHTML=content;tmp.querySelectorAll('script,style').forEach(e=>e.remove());diagLog(tmp.textContent.slice(0,600)+'…','info');}
+  }catch(e){diagLog(`✗ ${e.message}`,'err');}
+}
+
+// ═══ HELPERS ═══
+const DEPT_MAP=[
+  {code:'04',words:['alpes-de-haute-provence','alpes de haute-provence','digne-les-bains','digne','sisteron','manosque','forcalquier']},
+  {code:'05',words:['hautes-alpes','hautes alpes','gap','briançon','embrun','guillestre']},
+  {code:'06',words:['alpes-maritimes','alpes maritimes','nice','cannes','antibes','grasse','menton','sophia antipolis']},
+  {code:'13',words:['bouches-du-rhône','bouches du rhône','marseille','aix-en-provence','arles','aubagne','martigues','salon-de-provence','istres','vitrolles']},
+  {code:'83',words:['var','toulon','fréjus','hyères','brignoles','draguignan','saint-tropez']},
+  {code:'84',words:['vaucluse','avignon','apt','orange','carpentras','cavaillon','pertuis']},
+  {code:'69',words:['rhône','lyon','villeurbanne','bron','caluire']},
+  {code:'38',words:['isère','grenoble','vienne','bourgoin-jallieu']},
+  {code:'26',words:['drôme','valence','montélimar','romans-sur-isère']},
+  {code:'30',words:['gard','nîmes','alès','bagnols-sur-cèze']},
+  {code:'34',words:['hérault','montpellier','sète','béziers']},
+  {code:'75',words:['paris','île-de-france','idf']},
+  {code:'33',words:['gironde','bordeaux','mérignac']},
+  {code:'31',words:['haute-garonne','toulouse','muret']},
+  {code:'59',words:['nord','lille','roubaix','dunkerque']},
+  {code:'67',words:['bas-rhin','strasbourg','schiltigheim']},
+];
+function detectDept(t){for(const d of DEPT_MAP){if(d.words.some(w=>t.includes(w)))return d.code;}const m=t.match(/\b(0[1-9]|[1-9][0-9])\b/g);if(m){for(const c of m){if(ALL_CODES.includes(c))return c;}}return null;}
+function extractDate(t){const m=t.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})\b/);if(m)return`${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3].length===2?'20'+m[3]:m[3]}`;return null;}
+function extractOrg(t){const m=t.match(/(?:pouvoir adjudicateur|acheteur\s*:|organisme\s*:)\s*:?\s*([^\n\r,;<]{5,60})/i);if(m)return m[1].trim();const m2=t.match(/(commune de|ville de|département|région|métropole|mairie de|syndicat|hôpital|CHU|SDIS)[^\n,;<]{0,50}/i);if(m2)return m2[0].trim().slice(0,70);return null;}
+function extractLocation(t){for(const d of DEPT_MAP){for(const w of d.words){if(t.includes(w))return w.charAt(0).toUpperCase()+w.slice(1);}}return null;}
+function cleanText(t){return(t||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();}
+function slugify(t){return(t||'').toLowerCase().replace(/[^a-z0-9]/g,'-').replace(/-+/g,'-').slice(0,50);}
+function modeLabel(m){return{rss:'RSS',scrape:'Scraping',ai:'IA'}[m]||m;}
+function modeClass(m){return{rss:'bm-rss',scrape:'bm-scrape',ai:'bm-ai'}[m]||'bm-scrape';}
+function modeIcon(m){return{rss:'📡',scrape:'🔎',ai:'🤖'}[m]||'🌐';}
+
+// API KEY
+function getApiKey(){return localStorage.getItem('aowatch_key')||'';}
+function saveApiKey(){const k=document.getElementById('apiKeyField').value.trim();if(!k)return showNotif('⚠ Vide',true);if(!k.startsWith('sk-ant'))return showNotif('⚠ Format invalide',true);localStorage.setItem('aowatch_key',k);updateApiKeyUI(k);showNotif('✓ Clé enregistrée');}
+function clearApiKey(){localStorage.removeItem('aowatch_key');updateApiKeyUI('');showNotif('Clé supprimée');}
+function updateApiKeyUI(key){const f=document.getElementById('apiKeyField');const s=document.getElementById('apiKeyStatus');if(key){if(f)f.value=key.slice(0,14)+'…';if(s){s.textContent='✓ Clé enregistrée';s.style.color='var(--green)';}}else{if(f)f.value='';if(s){s.textContent='Aucune clé — modes RSS et Scraping actifs';s.style.color='var(--muted)';}}}
+
+// SOURCES
+function addPreset(key){const p=SOURCE_PRESETS[key];if(!p)return;if(state.sources.find(s=>s.url===p.url))return showNotif('Déjà présente',true);state.sources.push({id:'s'+Date.now(),...p,enabled:true});save();renderSources();showNotif('✓ '+p.name);}
+function addSource(){const name=document.getElementById('newSourceName').value.trim();const url=document.getElementById('newSourceUrl').value.trim();const mode=document.getElementById('newSourceMode').value;if(!name||!url)return showNotif('⚠ Requis',true);state.sources.push({id:'s'+Date.now(),name,url,mode,enabled:true});save();renderSources();document.getElementById('newSourceName').value='';document.getElementById('newSourceUrl').value='';showNotif('✓ Ajoutée');}
+function removeSource(id){state.sources=state.sources.filter(s=>s.id!==id);save();renderSources();}
+function toggleSource(id){const s=state.sources.find(s=>s.id===id);if(s){s.enabled=!s.enabled;save();renderSources();}}
+function renderSources(){
+  document.getElementById('sourcesList').innerHTML=state.sources.length
+    ?state.sources.map(s=>`<div class="source-item ${s.enabled?'enabled':'disabled'}"><div class="source-icon">${modeIcon(s.mode)}</div><div class="source-info"><div class="source-name">${s.name}</div><div class="source-url">${s.url}</div></div><span class="source-mode-tag ${modeClass(s.mode)}">${modeLabel(s.mode)}</span><div class="source-actions"><button class="toggle ${s.enabled?'on':''}" onclick="toggleSource('${s.id}')"></button><button class="btn btn-danger" onclick="removeSource('${s.id}')">✕</button></div></div>`).join('')
+    :'<p style="color:var(--muted);font-size:.83rem;padding:8px">Aucune source.</p>';
+  const f=document.getElementById('filterSource'),cur=f.value;
+  f.innerHTML='<option value="">Toutes</option>'+state.sources.map(s=>`<option value="${s.id}"${cur===s.id?' selected':''}>${s.name}</option>`).join('');
+  updateStats();
+}
+
+// KEYWORDS
+function addKeyword(){const val=document.getElementById('newKeyword').value.trim();if(!val)return;val.split(',').map(k=>k.trim().toLowerCase()).filter(Boolean).forEach(k=>{if(!state.keywords.includes(k))state.keywords.push(k);});document.getElementById('newKeyword').value='';save();renderKeywords();renderResults();}
+function removeKeyword(kw){state.keywords=state.keywords.filter(k=>k!==kw);save();renderKeywords();renderResults();}
+function addKws(kws){kws.forEach(k=>{if(!state.keywords.includes(k))state.keywords.push(k);});save();renderKeywords();renderResults();showNotif('✓ Mots-clés ajoutés');}
+function renderKeywords(){document.getElementById('keywordsContainer').innerHTML=state.keywords.length?state.keywords.map(k=>`<div class="keyword-tag">${k}<button onclick="removeKeyword('${k}')">×</button></div>`).join(''):'<span style="color:var(--muted2);font-size:.82rem">Aucun filtre — tous affichés</span>';}
+
+// GEO
+function buildGeoPanel(){document.getElementById('geoPanel').innerHTML=REGIONS.map(r=>`<div class="region-block"><div class="region-name">${r.name}</div><div class="geo-dept-grid">${r.depts.map(d=>`<div class="geo-chip ${state.selectedDepts.has(d.code)?'on':''}" onclick="toggleDept('${d.code}',this)"><div class="geo-code">${d.code}</div><div class="geo-name">${d.name}</div></div>`).join('')}</div></div>`).join('');}
+function toggleDept(code,el){if(state.selectedDepts.has(code)){state.selectedDepts.delete(code);el.classList.remove('on');}else{state.selectedDepts.add(code);el.classList.add('on');}save();renderDeptChips();renderResults();}
+function selectPreset(name){state.selectedDepts=new Set(PRESETS[name]);save();buildGeoPanel();renderDeptChips();renderResults();showNotif(state.selectedDepts.size?`✓ ${[...state.selectedDepts].join(', ')}`:'✓ Filtre géo désactivé');}
+function renderDeptChips(){const c=document.getElementById('deptChips');const sel=[...state.selectedDepts].sort();if(!sel.length){c.innerHTML='<span style="color:var(--muted2);font-size:.78rem">Aucun filtre (tous départements)</span>';return;}c.innerHTML=sel.map(code=>{const dept=REGIONS.flatMap(r=>r.depts).find(d=>d.code===code);return`<span class="dept-chip on" title="${dept?.name||''}" onclick="toggleDept('${code}',this)">${code}</span>`;}).join('')+`<span class="dept-chip reset-chip" onclick="selectPreset('none')">✕ reset</span>`;}
+function buildFilterRegion(){document.getElementById('filterRegion').innerHTML='<option value="">Toutes régions</option>'+REGIONS.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');}
+function onFilterRegionChange(){const rid=document.getElementById('filterRegion').value;if(rid){const region=REGIONS.find(r=>r.id===rid);if(region){state.selectedDepts=new Set(region.depts.map(d=>d.code));save();buildGeoPanel();renderDeptChips();}}renderResults();}
+
+// RENDER
+function renderResults(){
+  const c=document.getElementById('resultsContainer');const fsrc=document.getElementById('filterSource').value;const sel=[...state.selectedDepts];
+  let res=state.results;
+  if(fsrc)res=res.filter(r=>r.sourceId===fsrc);
+  if(sel.length)res=res.filter(r=>!r.dept_code||sel.includes(r.dept_code));
+  document.getElementById('countDisplay').textContent=res.length;
+  if(!res.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">📡</div><div class="empty-title">Aucun résultat</div><div class="empty-desc">Lancez un scan — si rien → 🔧 Diagnostic</div></div>`;return;}
+  c.innerHTML=`<div class="ao-list">${res.map(ao=>renderAO(ao)).join('')}</div>`;
+}
+function renderAO(ao){
+  const kws=(ao.keywords_matched||[]).map(k=>`<span class="ao-kw">${k}</span>`).join('');
+  const link=ao.url?`<a class="ao-link" href="${ao.url}" target="_blank" onclick="event.stopPropagation()">↗ Voir l'AO</a>`:'';
+  const date=ao.foundAt?new Date(ao.foundAt).toLocaleDateString('fr-FR'):'';
+  const dept=ao.dept_code?`<span class="badge-dept">${ao.dept_code}</span>`:'';
+  return`<div class="ao-item ${ao.isNew?'is-new':''}" onclick="showAODetail('${(ao.id||'').replace(/['"\\]/g,'')}')">
+    ${ao.isNew?'<div class="new-badge">Nouveau</div>':''}
+    <div class="ao-title">${ao.title||'Sans titre'}</div>
+    <div class="ao-meta">
+      <span class="ao-meta-item"><span class="badge-source">${modeIcon(ao.mode)} ${ao.sourceName}</span></span>
+      <span class="ao-meta-item"><span class="badge-mode ${modeClass(ao.mode)}">${modeLabel(ao.mode)}</span></span>
+      ${dept?`<span class="ao-meta-item">${dept}</span>`:''}
+      ${ao.organization?`<span class="ao-meta-item">🏛 ${ao.organization}</span>`:''}
+      ${ao.deadline?`<span class="ao-meta-item">📅 ${ao.deadline}</span>`:''}
+      ${ao.location?`<span class="ao-meta-item">📍 ${ao.location}</span>`:''}
+      ${date?`<span class="ao-meta-item" style="color:var(--muted2)">🕐 ${date}</span>`:''}
+    </div>
+    ${kws?`<div class="ao-keywords">${kws}</div>`:''}${link}
+  </div>`;
+}
+function showAODetail(id){const ao=state.results.find(r=>r.id===id);if(!ao)return;openModal(ao.title||'Détail',`<div style="font-size:.85rem;line-height:1.9;color:var(--text2)">${ao.description?`<p style="margin-bottom:12px;padding:10px 14px;background:var(--surface2);border-radius:8px;color:var(--text)">${ao.description}</p>`:''}<table style="width:100%;border-collapse:collapse;font-size:.82rem">${mrow('Mode',modeLabel(ao.mode))}${mrow('Source',ao.sourceName)}${mrow('Organisme',ao.organization)}${mrow('Département',ao.dept_code?(ao.dept_code+(ao.location?' — '+ao.location:'')):ao.location)}${mrow('Date limite',ao.deadline)}${mrow('Trouvé le',ao.foundAt?new Date(ao.foundAt).toLocaleString('fr-FR'):null)}${mrow('Mots-clés',(ao.keywords_matched||[]).join(', '))}</table>${ao.url?`<a href="${ao.url}" target="_blank" class="btn btn-primary" style="display:inline-flex;margin-top:14px;text-decoration:none">↗ Accéder à l'AO</a>`:''}</div>`);}
+function mrow(label,val){if(!val)return'';return`<tr><td style="padding:5px 14px 5px 0;color:var(--muted);width:140px;font-weight:700;vertical-align:top">${label}</td><td style="padding:5px 0;color:var(--text)">${val}</td></tr>`;}
+
+// STATS / SETTINGS
+function updateStats(){document.getElementById('stat-total').textContent=state.results.length;document.getElementById('stat-new').textContent=state.results.filter(r=>r.isNew).length;document.getElementById('stat-sources').textContent=state.sources.filter(s=>s.enabled).length;document.getElementById('stat-scans').textContent=state.stats.scansRun;}
+function toggleAutoScan(){state.settings.autoScan=!state.settings.autoScan;applySettings();save();}
+function saveSettings(){state.settings.interval=parseInt(document.getElementById('scanInterval').value);if(state.settings.autoScan)startAutoScan();save();}
+function startAutoScan(){if(state._timer)clearInterval(state._timer);state._timer=setInterval(startScan,(state.settings.interval||30)*60*1000);setStatus(true,'Surveillance active');}
+function stopAutoScan(){if(state._timer)clearInterval(state._timer);state._timer=null;setStatus(false,'Inactif');}
+function applySettings(){document.getElementById('autoScanToggle').className='toggle'+(state.settings.autoScan?' on':'');document.getElementById('scanInterval').value=state.settings.interval||30;if(state.settings.autoScan)startAutoScan();else stopAutoScan();}
+function setStatus(active,text){document.getElementById('statusIndicator').className='status-pill'+(active?' active':'');document.getElementById('statusText').textContent=text;}
+
+// EXPORT / CLEAR
+function exportCSV(){if(!state.results.length)return showNotif('Aucun résultat',true);const h=['Titre','Mode','Département','Source','Organisme','Date limite','Lieu','Mots-clés','URL','Trouvé le'];const rows=state.results.map(ao=>[`"${(ao.title||'').replace(/"/g,'""')}"`,`"${modeLabel(ao.mode)}"`,`"${ao.dept_code||''}"`,`"${ao.sourceName||''}"`,`"${ao.organization||''}"`,`"${ao.deadline||''}"`,`"${ao.location||''}"`,`"${(ao.keywords_matched||[]).join(';')}"`,`"${ao.url||''}"`,`"${ao.foundAt?new Date(ao.foundAt).toLocaleString('fr-FR'):''}"`].join(','));const blob=new Blob(['\uFEFF'+[h.join(','),...rows].join('\n')],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ao-${new Date().toISOString().slice(0,10)}.csv`;a.click();}
+function clearData(){if(!confirm('Effacer ?'))return;state.results=[];state.seenIds=new Set();state.stats={totalFound:0,newFound:0,scansRun:0};save();renderResults();updateStats();showNotif('✓ Effacé');}
+
+// UI
+function showTab(name,btn){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('panel-'+name).classList.add('active');btn.classList.add('active');}
+function showNotif(msg,isError=false){const b=document.getElementById('notifBanner');b.textContent=msg;b.className='notif-banner show'+(isError?' error-notif':'');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),5000);}
+function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalContent').innerHTML=html;document.getElementById('modalOverlay').classList.add('open');}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+function setProgress(pct,label){document.getElementById('progressBar').style.width=pct+'%';document.getElementById('progressLabel').textContent=label;}
+function addStep(name,cls){const el=document.createElement('div');el.className='progress-step '+cls;el.id='step-'+name.replace(/\W/g,'_');el.textContent='⟳ '+name+'…';document.getElementById('progressSteps').appendChild(el);}
+function updateStep(name,cls,txt){const el=document.getElementById('step-'+name.replace(/\W/g,'_'));if(el){el.className='progress-step '+cls;el.textContent=(cls==='done'?'✓ ':cls==='error'?'✗ ':'')+txt;}}
+
+init();
+</script>
+</body>
+</html>
